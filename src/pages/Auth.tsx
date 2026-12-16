@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { Heart, PawPrint } from "lucide-react";
+import { isValidEmail } from "@/lib/validation";
 
 const Auth = () => {
   const { user, loading } = useAuth();
@@ -17,6 +18,7 @@ const Auth = () => {
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [emailError, setEmailError] = useState("");
   const { signIn, signUp } = useAuth();
 
   if (loading) {
@@ -31,15 +33,21 @@ const Auth = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanEmail = email.trim();
+    if (!isValidEmail(cleanEmail)) {
+      setEmailError("Enter a valid email.");
+      return;
+    }
+    setEmailError("");
     setSubmitting(true);
 
     if (isLogin) {
-      const { error } = await signIn(email, password);
+      const { error } = await signIn(cleanEmail, password);
       if (error) {
         toast.error(error.message);
       }
     } else {
-      const { error } = await signUp(email, password, fullName);
+      const { error } = await signUp(cleanEmail, password, fullName);
       if (error) {
         toast.error(error.message);
       } else {
@@ -92,12 +100,24 @@ const Auth = () => {
                 <Label htmlFor="email">Email</Label>
                 <Input
                   id="email"
-                  type="email"
+                  type="text"
+                  inputMode="email"
+                  autoComplete="email"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (emailError) setEmailError("");
+                  }}
                   placeholder="you@example.com"
+                  aria-invalid={!!emailError}
+                  aria-describedby={emailError ? "email-error" : undefined}
                   required
                 />
+                {emailError && (
+                  <p id="email-error" role="alert" className="text-sm text-destructive">
+                    {emailError}
+                  </p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="password">Password</Label>
